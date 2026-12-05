@@ -95,9 +95,9 @@ cd app
 ```
 
 Gradle 任务 `:app:verifyPayloads` 会在构建时校验 payload 集合：每个系列目录
-必须提供 `preload.so` 与 `su_daemon`，`payloads/ksud/` 必须提供 `ksud` 与
-`ksud-next`，`payloads/dirtyfrag/` 必须提供 `dfr_payload` 及每个受支持 KMI
-对应的一个 `dfr_lkm-<kmi>.ko`。
+必须提供 `preload.so` 与 `su_daemon`；`payloads/ksud/` 必须提供 `ksud`、
+`ksud-next`、`ksud-baka` 和 `ksud-micat`；`payloads/dirtyfrag/` 必须提供
+一个或多个匹配 KMI 的 `dfr_lkm-<kmi>.ko`。
 
 ### 原生 payload
 
@@ -121,11 +121,25 @@ make lkm KDIR=/path/to/kernel-build-dir
 
 ### ksud 二进制
 
-`payloads/ksud/ksud` 与 `payloads/ksud/ksud-next` 是预构建的 release 版本
-（aarch64-linux-android），来自我们的 KernelSU fork：
-[snothin/KernelSU](https://github.com/snothin/KernelSU) 与
-[snothin/KernelSU-Next](https://github.com/snothin/KernelSU-Next)；版本升级
-时从这两个仓库重新构建。
+`payloads/ksud/ksud-micat` 使用 MiCat-S 自编译的
+[diabl0w/KernelSU](https://github.com/diabl0w/KernelSU) `76a088c`，驱动版本
+32689，适用于 S25U ARM64 的 `android15-6.6`、4K 页面。它已内含配套驱动，
+不使用 faccessat/newfstatat 全局 kprobe。配套管理器和构建来源记录位于
+`prebuilt/diabl0w/`，均来自[同一轮成功构建](https://github.com/MiCat-S/Samsung-Root-Managers/actions/runs/47523013688)。
+原有多 KMI KernelSU、BakaSU 与 KernelSU-Next 均保留。经典模式继续使用
+原 KernelSU，通用默认值 BakaSU 保留；在 S25U 的 DirtyFrag 独立模式中
+选定 MiCat-S 后，之后每次执行会沿用该选择。
+
+新版 APK 已内置此 ksud，不需要选择外部文件。覆盖更新会保留原设置；已有
+用户请关闭本地 Payload，并选择 MiCat-S KernelSU。完整重启会清除临时 Root，
+之后点击执行即可重新加载。更换驱动必须完整重启，禁止在线卸载。自动软重启
+使用独立的 `ksud soft-reboot` 命令，需要先在管理器给 GhostSam 授予 Root。
+自编译没有解决实验性的 SELinux 计时红项。手动 CI 默认只生成构建产物，
+只有明确勾选发布时才更新 Release。
+
+升级时请成套更新内置 ksud 和 `prebuilt/diabl0w` 的配套管理器；管理器签名与
+上游不同。USB 安装请明确使用 `adb install --user 0`，兼容覆盖更新时加 `-r`，
+避免同时安装到分身空间。
 
 ## 使用
 
@@ -166,9 +180,9 @@ PR。
 - **s26 系列**：合并自 [ghostlock-s26](https://github.com/snothin/ghostlock-s26)，
   其 README 载有完整致谢清单。
 - **Z Fold8 移植输入（io_submit primer）**：来自 @diabl0w。
-- **ksud / ksud-next**：构建自 [snothin/KernelSU](https://github.com/snothin/KernelSU)
-  与 [snothin/KernelSU-Next](https://github.com/snothin/KernelSU-Next)；这两个
-  fork 跟踪上游并吸收 KernelSU 社区多位开发者的成果。
+- **ksud 和管理器**：默认方案构建自 [diabl0w/KernelSU](https://github.com/diabl0w/KernelSU)；
+  BakaSU 与 KernelSU-Next 来自 [MiCat-S/Samsung-Root-Managers](https://github.com/MiCat-S/Samsung-Root-Managers)，
+  分别跟踪 Baka-SU 和 KernelSU-Next 上游，并吸收 KernelSU 社区多位开发者的成果。
 - **dirtyfrag 链**：沿袭公开的 DirtyFrag 技术；来源声明见 [NOTICE](NOTICE)。
 
 ## 许可

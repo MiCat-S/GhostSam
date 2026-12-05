@@ -409,11 +409,7 @@ private fun LazyListScope.SchemeBlock(
                         else -> R.string.settings_ksud_variant_summary
                     },
                 ),
-                items = listOf(
-                    stringResource(R.string.settings_ksud_variant_default),
-                    stringResource(R.string.settings_ksud_variant_next),
-                    stringResource(R.string.settings_ksud_variant_baka),
-                ),
+                items = KsudVariant.entries.map { stringResource(it.labelResource) },
                 startAction = {
                     Icon(
                         Icons.Rounded.Memory,

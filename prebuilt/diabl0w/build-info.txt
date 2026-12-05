@@ -1,0 +1,9 @@
+Source: diabl0w/KernelSU@76a088c5fbff0ec0e5e2a14372e892c1e06da319
+Build workflow: MiCat-S/Samsung-Root-Managers@51f797ade4b8692a5732258eb613966bab49aada
+Driver version: 32689
+KMI: android15-6.6 (ARM64, 4K pages)
+Manager package: me.weishu.kernelsu
+Manager certificate size: 0x33e
+Manager certificate SHA-256: 2944c76b089b8ae86469c4d7d65dd3f1b260e01947df488395198bf0aa43608e
+No BakaSU or KernelSU-Next compatibility patch applied.
+Never hot-unload this driver. Switch or recover by full reboot.

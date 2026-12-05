@@ -169,12 +169,10 @@ val verifyPayloads by tasks.registering {
             require("$sid/preload.so")
             require("$sid/su_daemon")
         }
-        require("ksud/ksud")
-        require("ksud/ksud-next")
-        require("ksud/ksud-baka")
-        listOf("ksud/ksud", "ksud/ksud-next", "ksud/ksud-baka").forEach { rel ->
+        listOf("ksud/ksud", "ksud/ksud-next", "ksud/ksud-baka", "ksud/ksud-micat").forEach { rel ->
+            require(rel)
             val f = payloadsDir.resolve(rel)
-            if (f.isFile && f.length() >= 4) {
+            if (f.isFile && f.length() > 0L) {
                 val magic = f.inputStream().use { input -> ByteArray(4).also { input.read(it) } }
                 val elf = magic[0] == 0x7f.toByte() && magic[1] == 'E'.code.toByte() &&
                     magic[2] == 'L'.code.toByte() && magic[3] == 'F'.code.toByte()
@@ -202,7 +200,7 @@ val verifyPayloads by tasks.registering {
             throw GradleException(
                 "verifyPayloads failed (${problems.size} issues):\n  - " + problems.joinToString("\n  - ") +
                     "\n  hint: preload/su_daemon come from the chain build/pack.sh; ksud from the KernelSU repo (build-kernelsu.sh)," +
-                    "ksud-next from the KernelSU-Next workspace (KernelSU-Next-snothin/out/)," +
+                    "ksud-next/ksud-baka from Samsung-Root-Managers, ksud-micat from its pinned diabl0w build," +
                     "strip the assets after staging.",
             )
         }

@@ -191,7 +191,7 @@ object KernelSuProbe {
     fun managerPackageCandidates(context: Context): List<String> {
         loadCache(context)
         return when (SettingsPrefs.effectiveKsudVariant(context)) {
-            KsudVariant.Default -> listOf(PACKAGE_KERNELSU)
+            KsudVariant.Default, KsudVariant.MiCat -> listOf(PACKAGE_KERNELSU)
             KsudVariant.Next ->
                 if (PACKAGE_KERNELSU_NEXT in ksuNextCertPackages) ksuNextCertPackages
                 else ksuNextCertPackages + PACKAGE_KERNELSU_NEXT

@@ -30,7 +30,7 @@ object SettingsPrefs {
 
     val payloadSchemeFlow = MutableStateFlow(PayloadScheme.Default)
 
-    val ksudVariantFlow = MutableStateFlow(KsudVariant.Baka)
+    val ksudVariantFlow = MutableStateFlow(KsudVariant.defaultVariant)
 
     val pinProbeFlow = MutableStateFlow(false)
 

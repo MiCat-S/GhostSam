@@ -107,9 +107,9 @@ cd app
 
 The `:app:verifyPayloads` Gradle task validates the payload set during the
 build: each series folder must provide `preload.so` and `su_daemon`,
-`payloads/ksud/` must provide `ksud` and `ksud-next`, and
-`payloads/dirtyfrag/` must provide `dfr_payload` plus one
-`dfr_lkm-<kmi>.ko` for every supported KMI.
+`payloads/ksud/` must provide `ksud`, `ksud-next`, `ksud-baka` and
+`ksud-micat`; `payloads/dirtyfrag/` must provide one or more matching
+`dfr_lkm-<kmi>.ko` modules.
 
 ### Native payloads
 
@@ -134,11 +134,30 @@ make lkm KDIR=/path/to/kernel-build-dir
 
 ### ksud binaries
 
-`payloads/ksud/ksud` and `payloads/ksud/ksud-next` are prebuilt release
-builds (aarch64-linux-android) from our KernelSU forks,
-[snothin/KernelSU](https://github.com/snothin/KernelSU) and
-[snothin/KernelSU-Next](https://github.com/snothin/KernelSU-Next); rebuild
-them from those repositories when bumping the version.
+`payloads/ksud/ksud-micat` is the MiCat-S build of
+[diabl0w/KernelSU](https://github.com/diabl0w/KernelSU) at `76a088c`,
+driver 32689, for S25U ARM64 `android15-6.6` (4K). It embeds the matching
+module and avoids global faccessat/newfstatat kprobes. The matching manager
+and build provenance are in `prebuilt/diabl0w/`; all came from
+[our successful build](https://github.com/MiCat-S/Samsung-Root-Managers/actions/runs/47523013688).
+Original multi-KMI KernelSU, BakaSU and KernelSU-Next remain available.
+Classic routes keep the original KernelSU asset and the generic BakaSU
+default is preserved. Select MiCat-S once on the S25U DirtyFrag standalone
+route; that saved choice is reused on subsequent runs.
+
+The APK bundles the daemon; no external file selection is needed. Existing
+settings are preserved on update: select the MiCat-S KernelSU option and
+disable local payload mode. A full reboot clears temporary root; tap execute
+to load it again. Switching kernels requires a full reboot, never hot unload.
+Automatic soft reboot uses `ksud soft-reboot` and requires granting GhostSam
+root in the manager. The experimental SELinux timing finding is not fixed
+by recompilation. Manual CI builds publish artifacts only unless release
+publication is explicitly selected.
+
+Keep the bundled daemon and `prebuilt/diabl0w` manager from the same build
+when upgrading. The manager signature differs from upstream. For USB installs,
+use `adb install --user 0` (plus `-r` for a compatible update) to avoid
+installing into cloned profiles.
 
 ## Usage
 
@@ -185,10 +204,10 @@ complying with applicable law.
 - **s26 series** - merged from [ghostlock-s26](https://github.com/snothin/ghostlock-s26);
   its README carries the full credit list.
 - **Z Fold8 transplant input (io_submit primer)** - from @diabl0w.
-- **ksud / ksud-next** - built from [snothin/KernelSU](https://github.com/snothin/KernelSU)
-  and [snothin/KernelSU-Next](https://github.com/snothin/KernelSU-Next), forks that
-  track upstream and incorporate work from multiple developers in the KernelSU
-  community.
+- **ksud and managers** - MiCat-S payload from [diabl0w/KernelSU](https://github.com/diabl0w/KernelSU);
+  BakaSU and KernelSU-Next from [MiCat-S/Samsung-Root-Managers](https://github.com/MiCat-S/Samsung-Root-Managers),
+  tracking the Baka-SU and KernelSU-Next upstreams. These incorporate work from
+  multiple developers in the KernelSU community.
 - **dirtyfrag chain** - follows the public DirtyFrag technique; the provenance
   statement is in [NOTICE](NOTICE).
 

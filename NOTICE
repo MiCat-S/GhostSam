@@ -11,7 +11,8 @@ Z Fold8 families, plus an Android manager app (com.snothin.ghostsam).
 | KernelSnitch (mm_struct futex-hash leak; adapted for this tree)    | lukasmaar/kernelsnitch        | MIT           |
 | jhash (Jenkins lookup3), via the Linux kernel                      | Bob Jenkins (public domain)   | public domain |
 | Tracefs slide oracle, pselect walk timing / stale-page handling    | polygraphene/CyberMeowfia     | Apache-2.0    |
-| ksud, ksud-next (prebuilt binaries bundled in the app assets only) | tiann/KernelSU, KernelSU-Next | GPL-2.0       |
+| ksud and manager prebuilt binaries | tiann/KernelSU, diabl0w/KernelSU, BakaSU, KernelSU-Next | GPL-3.0 |
+| KernelSU LKMs embedded in the daemons | KernelSU community | GPL-2.0 |
 
 The KernelSnitch-derived files under `exploit/src/common/kernelsnitch/` keep
 the upstream jhash copyright notice (Bob Jenkins, public domain, via the
@@ -22,11 +23,12 @@ Linux kernel). No other third-party source subtree is imported.
 - The s26 chain is merged from the ghostlock-s26 project
   (https://github.com/snothin/ghostlock-s26); its README carries the full
   credit list for the S26 work.
-- ksud and ksud-next are built from snothin's forks,
-  https://github.com/snothin/KernelSU and
-  https://github.com/snothin/KernelSU-Next. Both forks track the upstream
-  KernelSU / KernelSU-Next projects and incorporate work from multiple
-  developers in the KernelSU community.
+- ksud-micat and its matching manager come from diabl0w/KernelSU at
+  https://github.com/diabl0w/KernelSU (76a088c), built by MiCat-S.
+  The original multi-KMI ksud remains from https://github.com/snothin/KernelSU.
+  BakaSU and KernelSU-Next payloads/managers come from
+  https://github.com/MiCat-S/Samsung-Root-Managers, tracking their respective
+  upstreams. These incorporate work from multiple KernelSU community developers.
 
 ## Acknowledgements
 
