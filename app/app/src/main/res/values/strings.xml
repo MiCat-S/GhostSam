@@ -199,7 +199,9 @@
     <string name="settings_allow_shell">Allow shell su</string>
     <string name="settings_allow_shell_summary">Add the shell user to the KernelSU allowlist when it loads, so adb shell can su directly</string>
     <string name="settings_auto_soft_reboot">Auto soft reboot</string>
-    <string name="settings_auto_soft_reboot_summary">Soft reboot after root so installed modules take effect</string>
+    <string name="settings_auto_soft_reboot_summary">Soft reboot after root so installed modules take effect (grant GhostSam root for BakaSU / KSU-Next)</string>
+    <string name="exploit_log_soft_reboot_start">Auto soft reboot: running ksud soft-reboot…</string>
+    <string name="exploit_log_soft_reboot_need_su">Auto soft reboot skipped: grant root permission to GhostSam in the manager first</string>
     <string name="settings_local_payload">Use local payload</string>
     <string name="settings_local_payload_summary">Use local payload when on, bundled when off</string>
     <string name="adb_pair_title">Wireless debugging</string>

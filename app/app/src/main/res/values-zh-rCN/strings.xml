@@ -198,7 +198,9 @@
     <string name="settings_allow_shell">允许 Shell 直接 su</string>
     <string name="settings_allow_shell_summary">KernelSU 加载时将 shell 用户加入授权名单，adb shell 可直接 su</string>
     <string name="settings_auto_soft_reboot">自动软重启</string>
-    <string name="settings_auto_soft_reboot_summary">获取 root 后自动软重启，使已安装模块立即生效</string>
+    <string name="settings_auto_soft_reboot_summary">获取 root 后自动软重启，使已安装模块立即生效（BakaSU / KSU-Next 需为 GhostSam 授予 Root 权限）</string>
+    <string name="exploit_log_soft_reboot_start">自动软重启：正在执行 ksud soft-reboot…</string>
+    <string name="exploit_log_soft_reboot_need_su">已跳过自动软重启：请先在管理器中为 GhostSam 授予 Root 权限</string>
     <string name="settings_local_payload">使用本地 payload</string>
     <string name="settings_local_payload_summary">开启使用本地，关闭使用内置</string>
     <string name="adb_pair_title">无线调试</string>
