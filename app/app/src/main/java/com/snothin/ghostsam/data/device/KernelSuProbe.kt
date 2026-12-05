@@ -21,13 +21,27 @@ object KernelSuProbe {
 
     private const val PACKAGE_KERNELSU_NEXT = "com.rifsxd.ksunext"
 
-    /** KernelSU-Next manager signing-cert SHA-256 (= kernel Kbuild KSU_NEXT_MANAGER_HASH): normal and
-     *  -spoofed share the cert while spoofed names are random - the cert is the only stable identifier. */
-    private const val KSU_NEXT_MANAGER_CERT_SHA256 =
-        "79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7"
+    private const val PACKAGE_BAKASU = "com.resukisu.resukisu"
+
+    private const val PACKAGE_BAKASU_ALT = "org.bakasu.bakasu"
+
+    /** KernelSU-Next manager signing-cert SHA-256 (upstream + Samsung-Root-Managers builds):
+     *  normal and -spoofed share the cert while spoofed names are random. */
+    private val KSU_NEXT_MANAGER_CERT_SHA256S = setOf(
+        "79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7",
+        "ac107c8f63dbce8875ee1a62012c3d8f8d99a09fbf6ca2207f159f55e47618b5",
+    )
+
+    /** BakaSU (Samsung-Root-Managers) manager signing-cert SHA-256 for fallback/renamed package scan. */
+    private val BAKASU_MANAGER_CERT_SHA256S = setOf(
+        "61e388dda40c78b8c1d3261be82edf67412c82fe9a39f0d9035685146b55ab57",
+    )
 
     @Volatile
     private var ksuNextCertPackages: List<String> = emptyList()
+
+    @Volatile
+    private var bakaCertPackages: List<String> = emptyList()
 
     @Volatile
     private var certScanAt = 0L
@@ -46,18 +60,27 @@ object KernelSuProbe {
 
     private const val CACHE_PREFS = "ksu_next_manager_cache"
     private const val KEY_PACKAGES = "packages"
+    private const val KEY_BAKA_PACKAGES = "baka_packages"
     private const val LOG_TAG = "GhostSam"
 
     private fun loadCache(context: Context) {
         if (cacheLoaded) return
         cacheLoaded = true
         runCatching {
-            val raw = context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
-                .getString(KEY_PACKAGES, null) ?: return
-            val cached = raw.split(',').filter { it.isNotBlank() }
-            if (cached.isNotEmpty()) {
-                ksuNextCertPackages = (cached + ksuNextCertPackages).distinct()
-                    .sortedBy { if (it == PACKAGE_KERNELSU_NEXT) 0 else 1 }
+            val prefs = context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+            prefs.getString(KEY_PACKAGES, null)?.let { raw ->
+                val cached = raw.split(',').filter { it.isNotBlank() }
+                if (cached.isNotEmpty()) {
+                    ksuNextCertPackages = (cached + ksuNextCertPackages).distinct()
+                        .sortedBy { if (it == PACKAGE_KERNELSU_NEXT) 0 else 1 }
+                }
+            }
+            prefs.getString(KEY_BAKA_PACKAGES, null)?.let { raw ->
+                val cached = raw.split(',').filter { it.isNotBlank() }
+                if (cached.isNotEmpty()) {
+                    bakaCertPackages = (cached + bakaCertPackages).distinct()
+                        .sortedBy { if (it == PACKAGE_BAKASU) 0 else 1 }
+                }
             }
         }
     }
@@ -66,12 +89,19 @@ object KernelSuProbe {
         runCatching {
             context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE).edit()
                 .putString(KEY_PACKAGES, ksuNextCertPackages.joinToString(","))
+                .putString(KEY_BAKA_PACKAGES, bakaCertPackages.joinToString(","))
                 .apply()
         }
     }
 
     private fun refreshCertPackages(context: Context) {
-        if (SettingsPrefs.effectiveKsudVariant(context) != KsudVariant.Next) return
+        val variant = SettingsPrefs.effectiveKsudVariant(context)
+        if (variant != KsudVariant.Next && variant != KsudVariant.Baka) return
+        val targetCerts = when (variant) {
+            KsudVariant.Next -> KSU_NEXT_MANAGER_CERT_SHA256S
+            KsudVariant.Baka -> BAKASU_MANAGER_CERT_SHA256S
+            else -> return
+        }
         loadCache(context)
         if (managerPackageCandidates(context).any { launchIntentVisible(context, it) }) return
         val now = android.os.SystemClock.elapsedRealtime()
@@ -86,41 +116,56 @@ object KernelSuProbe {
             )
             val packages = resolved.map { it.activityInfo.packageName }.distinct()
             val spoofCandidates = packages.filter { SPOOFED_PACKAGE_RE.matches(it) }
-            var discovered = certMatches(pm, spoofCandidates)
+            var discovered = certMatches(pm, spoofCandidates, targetCerts)
             var fullRan = false
             if (discovered.isEmpty() && now - fullScanAt >= FULL_SCAN_TTL_MS) {
                 fullScanAt = now
                 fullRan = true
-                discovered = certMatches(pm, packages)
+                discovered = certMatches(pm, packages, targetCerts)
             }
-            if (discovered.isNotEmpty()) {
-                ksuNextCertPackages = (discovered + ksuNextCertPackages).distinct()
-                    .sortedBy { if (it == PACKAGE_KERNELSU_NEXT) 0 else 1 }
-                persistCache(context)
-            } else if (fullRan) {
-                ksuNextCertPackages = emptyList()
-                persistCache(context)
+            if (variant == KsudVariant.Next) {
+                if (discovered.isNotEmpty()) {
+                    ksuNextCertPackages = (discovered + ksuNextCertPackages).distinct()
+                        .sortedBy { if (it == PACKAGE_KERNELSU_NEXT) 0 else 1 }
+                    persistCache(context)
+                } else if (fullRan) {
+                    ksuNextCertPackages = emptyList()
+                    persistCache(context)
+                }
+            } else {
+                if (discovered.isNotEmpty()) {
+                    bakaCertPackages = (discovered + bakaCertPackages).distinct()
+                        .sortedBy { if (it == PACKAGE_BAKASU) 0 else 1 }
+                    persistCache(context)
+                } else if (fullRan) {
+                    bakaCertPackages = emptyList()
+                    persistCache(context)
+                }
             }
             Log.i(
                 LOG_TAG,
-                "ksuNext manager scan: launcher=${packages.size} prefilter=${spoofCandidates.size} " +
+                "${variant.label} manager scan: launcher=${packages.size} prefilter=${spoofCandidates.size} " +
                     "full=$fullRan found=${discovered.size} ms=${android.os.SystemClock.elapsedRealtime() - started}",
             )
         }
     }
 
-    private fun certMatches(pm: PackageManager, packages: List<String>): List<String> {
+    private fun certMatches(
+        pm: PackageManager,
+        packages: List<String>,
+        targetCerts: Set<String>,
+    ): List<String> {
         if (packages.isEmpty()) return emptyList()
         val pool = Executors.newFixedThreadPool(minOf(4, packages.size))
         return try {
-            pool.invokeAll(packages.map { pkg -> Callable<String?> { certMatched(pm, pkg) } })
+            pool.invokeAll(packages.map { pkg -> Callable<String?> { certMatched(pm, pkg, targetCerts) } })
                 .mapNotNull { runCatching { it.get() }.getOrNull() }
         } finally {
             pool.shutdown()
         }
     }
 
-    private fun certMatched(pm: PackageManager, pkg: String): String? {
+    private fun certMatched(pm: PackageManager, pkg: String, targetCerts: Set<String>): String? {
         val info = runCatching {
             pm.getPackageInfo(
                 pkg,
@@ -133,7 +178,7 @@ object KernelSuProbe {
         val matched = signers.any { signer ->
             MessageDigest.getInstance("SHA-256")
                 .digest(signer.toByteArray())
-                .toSha256Hex() == KSU_NEXT_MANAGER_CERT_SHA256
+                .toSha256Hex() in targetCerts
         }
         return if (matched) pkg else null
     }
@@ -150,6 +195,8 @@ object KernelSuProbe {
             KsudVariant.Next ->
                 if (PACKAGE_KERNELSU_NEXT in ksuNextCertPackages) ksuNextCertPackages
                 else ksuNextCertPackages + PACKAGE_KERNELSU_NEXT
+            KsudVariant.Baka ->
+                (bakaCertPackages + listOf(PACKAGE_BAKASU, PACKAGE_BAKASU_ALT)).distinct()
         }
     }
 

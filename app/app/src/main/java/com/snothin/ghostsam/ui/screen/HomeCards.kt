@@ -94,6 +94,7 @@ private fun summonStatusUi(
     isDark: Boolean,
     disconnectedDetailRes: Int,
     disconnectedDetailOverride: String?,
+    managerLabel: String,
 ): SummonStatusUi = when (status) {
     SummonStatus.Ready -> SummonStatusUi(
         R.string.home_status_ksu_enabled,
@@ -101,7 +102,7 @@ private fun summonStatusUi(
         Icons.Rounded.CheckCircleOutline,
         StatusColors.success(isDark),
         SuccessAccent,
-        titleOverride = stringResource(R.string.home_status_ksu_enabled, ksuManagerLabel()),
+        titleOverride = stringResource(R.string.home_status_ksu_enabled, managerLabel),
     )
 
     SummonStatus.Working -> SummonStatusUi(
@@ -129,8 +130,8 @@ private fun summonStatusUi(
         Icons.Rounded.Info,
         StatusColors.warning(isDark),
         WarningAccent,
-        titleOverride = stringResource(R.string.home_status_manager_missing, ksuManagerLabel()),
-        detailOverride = stringResource(R.string.home_status_manager_missing_detail, ksuManagerLabel()),
+        titleOverride = stringResource(R.string.home_status_manager_missing, managerLabel),
+        detailOverride = stringResource(R.string.home_status_manager_missing_detail, managerLabel),
     )
 
     SummonStatus.SuDenied -> SummonStatusUi(
@@ -257,6 +258,7 @@ internal fun SummonStatusCard(
     disconnectedDetailOverride: String? = null,
     standaloneRoute: Boolean = false,
     nextVariant: Boolean = false,
+    managerLabel: String = ksuManagerLabel(),
     onClick: () -> Unit,
 ) {
     val isDark = isInDarkTheme()
@@ -282,7 +284,7 @@ internal fun SummonStatusCard(
             )
         }
         else -> summonStatusUi(
-            status, isDark, disconnectedDetailRes, disconnectedDetailOverride,
+            status, isDark, disconnectedDetailRes, disconnectedDetailOverride, managerLabel,
         )
     }
 

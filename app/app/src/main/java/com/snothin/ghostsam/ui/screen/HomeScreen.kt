@@ -173,6 +173,9 @@ private fun HomeMiuix(
     LaunchedEffect(Unit) {
         SettingsPrefs.ksudVariantFlow.drop(1).collect { ksudVariant = it }
     }
+    LaunchedEffect(payloadScheme, ksudVariant) {
+        evidence.refreshManager()
+    }
     val nextVariant = remember(payloadScheme, ksudVariant) {
         SettingsPrefs.effectiveKsudVariant(context) == KsudVariant.Next
     }
@@ -398,6 +401,7 @@ private fun HomeMiuix(
                     },
                     standaloneRoute = payloadScheme == PayloadScheme.DfrStandalone,
                     nextVariant = nextVariant,
+                    managerLabel = (if (payloadScheme == PayloadScheme.DfrStandalone) ksudVariant else KsudVariant.Default).label,
                     onClick = { onStatusCardClick() },
                 )
             }

@@ -161,7 +161,8 @@
     <string name="settings_scheme_default_notice">This scheme was fixed in the Samsung October 2026 patch; if your device is unpatched, you can try it, or adjust the offsets in More settings</string>
     <string name="settings_ksud_variant">KernelSU version</string>
     <string name="settings_ksud_variant_default">KernelSU (3.3.1 · 32680)</string>
-    <string name="settings_ksud_variant_next">KernelSU-Next (3.4.2 · 33355)</string>
+    <string name="settings_ksud_variant_next">KernelSU-Next (Samsung · 33758)</string>
+    <string name="settings_ksud_variant_baka">BakaSU (Samsung · 35304)</string>
     <string name="settings_ksud_variant_summary">Takes effect on the next run, reboot to replace the kernel</string>
     <string name="settings_ksud_variant_locked">Switchable only on DirtyFrag (standalone)</string>
     <string name="settings_ksud_variant_active">Root active · reboot to switch</string>

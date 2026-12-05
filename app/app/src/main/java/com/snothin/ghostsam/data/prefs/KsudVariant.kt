@@ -5,16 +5,18 @@ package com.snothin.ghostsam.data.prefs
  *  at a single point (SettingsPrefs.effectiveKsudVariant). Key: ksud_variant. */
 enum class KsudVariant {
     Default,
-    Next;
+    Next,
+    Baka;
 
     val label: String
         get() = when (this) {
             Default -> "KernelSU"
             Next -> "KernelSU-Next"
+            Baka -> "BakaSU"
         }
 
     companion object {
         fun parse(raw: String?): KsudVariant =
-            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: Default
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: Baka
     }
 }

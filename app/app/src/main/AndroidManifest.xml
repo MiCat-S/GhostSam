@@ -16,6 +16,8 @@
           <!-- Package visibility (Android 11+): without it getLaunchIntentForPackage silently returns null -->
         <package android:name="me.weishu.kernelsu" />
         <package android:name="com.rifsxd.ksunext" />
+        <package android:name="com.resukisu.resukisu" />
+        <package android:name="org.bakasu.bakasu" />
         <package android:name="moe.shizuku.manager" />
           <!-- KernelSU-Next "-spoofed" builds use a random package name: cert scanning needs the launcher app set to be visible -->
         <intent>

@@ -171,7 +171,8 @@ val verifyPayloads by tasks.registering {
         }
         require("ksud/ksud")
         require("ksud/ksud-next")
-        listOf("ksud/ksud", "ksud/ksud-next").forEach { rel ->
+        require("ksud/ksud-baka")
+        listOf("ksud/ksud", "ksud/ksud-next", "ksud/ksud-baka").forEach { rel ->
             val f = payloadsDir.resolve(rel)
             if (f.isFile && f.length() >= 4) {
                 val magic = f.inputStream().use { input -> ByteArray(4).also { input.read(it) } }

@@ -1,0 +1,197 @@
+name: Build GhostSam (Samsung BakaSU & KSU-Next)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README*.md'
+      - 'LICENSE'
+      - 'NOTICE'
+  workflow_dispatch:
+  schedule:
+    # Runs daily shortly after thecaticorn01/Samsung-Root-Managers daily refresh
+    - cron: '15 6 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Sync latest Samsung BakaSU & KernelSU-Next ksud + manager APKs
+        id: sync
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          KSUD_DIR="app/app/src/main/assets/payloads/ksud"
+
+          curl -fSL "https://raw.githubusercontent.com/thecaticorn01/Samsung-Root-Managers/main/state/bakasu.json" -o /tmp/bakasu.json
+          curl -fSL "https://raw.githubusercontent.com/thecaticorn01/Samsung-Root-Managers/main/state/kernelsu-next.json" -o /tmp/ksunext.json
+
+          BAKA_VER=$(jq -r '.driver_version' /tmp/bakasu.json)
+          BAKA_SHA=$(jq -r '.last_built_short' /tmp/bakasu.json)
+          BAKA_VNAME=$(jq -r '.version_name' /tmp/bakasu.json)
+          BAKA_APK=$(jq -r '.assets[] | select(endswith("_arm64-v8a.apk"))' /tmp/bakasu.json | head -n 1)
+
+          NEXT_VER=$(jq -r '.driver_version' /tmp/ksunext.json)
+          NEXT_SHA=$(jq -r '.last_built_short' /tmp/ksunext.json)
+          NEXT_VNAME=$(jq -r '.version_name' /tmp/ksunext.json)
+          NEXT_APK=$(jq -r '.assets[] | select(endswith(".apk"))' /tmp/ksunext.json | head -n 1)
+
+          echo "baka_ver=$BAKA_VER" >> "$GITHUB_OUTPUT"
+          echo "baka_sha=$BAKA_SHA" >> "$GITHUB_OUTPUT"
+          echo "baka_vname=$BAKA_VNAME" >> "$GITHUB_OUTPUT"
+          echo "baka_apk=$BAKA_APK" >> "$GITHUB_OUTPUT"
+          echo "next_ver=$NEXT_VER" >> "$GITHUB_OUTPUT"
+          echo "next_sha=$NEXT_SHA" >> "$GITHUB_OUTPUT"
+          echo "next_vname=$NEXT_VNAME" >> "$GITHUB_OUTPUT"
+          echo "next_apk=$NEXT_APK" >> "$GITHUB_OUTPUT"
+
+          echo "Downloading latest BakaSU ksud ($BAKA_VER / $BAKA_SHA)..."
+          curl -fSL "https://github.com/thecaticorn01/Samsung-Root-Managers/releases/download/bakasu-samsung/ksud-aarch64-linux-android" \
+            -o "$KSUD_DIR/ksud-baka"
+          echo "Downloading latest KernelSU-Next ksud ($NEXT_VER / $NEXT_SHA)..."
+          curl -fSL "https://github.com/thecaticorn01/Samsung-Root-Managers/releases/download/kernelsu-next-samsung/ksud-aarch64-linux-android" \
+            -o "$KSUD_DIR/ksud-next"
+
+          echo "Downloading matching Manager APKs for release bundle..."
+          curl -fSL "https://github.com/thecaticorn01/Samsung-Root-Managers/releases/download/bakasu-samsung/${BAKA_APK}" \
+            -o "release-assets/${BAKA_APK}"
+          curl -fSL "https://github.com/thecaticorn01/Samsung-Root-Managers/releases/download/kernelsu-next-samsung/${NEXT_APK}" \
+            -o "release-assets/${NEXT_APK}"
+
+          # Update displayed driver version strings in English and Simplified Chinese
+          python3 - "$BAKA_VER" "$NEXT_VER" <<'PY'
+          import re, sys
+          from pathlib import Path
+
+          baka_ver, next_ver = sys.argv[1], sys.argv[2]
+          updates = {
+              Path("app/app/src/main/res/values/strings.xml"): [
+                  (r'(<string name="settings_ksud_variant_next">)[^<]*(</string>)', rf'\g<1>KernelSU-Next (Samsung · {next_ver})\g<2>'),
+                  (r'(<string name="settings_ksud_variant_baka">)[^<]*(</string>)', rf'\g<1>BakaSU (Samsung · {baka_ver})\g<2>'),
+              ],
+              Path("app/app/src/main/res/values-zh-rCN/strings.xml"): [
+                  (r'(<string name="settings_ksud_variant_next">)[^<]*(</string>)', rf'\g<1>KernelSU-Next（Samsung · {next_ver}）\g<2>'),
+                  (r'(<string name="settings_ksud_variant_baka">)[^<]*(</string>)', rf'\g<1>BakaSU（Samsung · {baka_ver}）\g<2>'),
+              ],
+          }
+          for path, rules in updates.items():
+              text = path.read_text(encoding="utf-8")
+              for pat, rep in rules:
+                  text, n = re.subn(pat, rep, text)
+                  assert n == 1, f"Failed to update {pat} in {path}"
+              path.write_text(text, encoding="utf-8")
+          PY
+
+          ls -lh "$KSUD_DIR" release-assets
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Accept Android SDK licenses & install NDK/SDK
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-37" "ndk;30.0.15729638" "cmake;3.22.1" || true
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Configure release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > app/release.jks
+            STORE_PASS="$KEYSTORE_PASSWORD"
+            ALIAS="$KEY_ALIAS"
+            KEY_PASS="$KEY_PASSWORD"
+          else
+            STORE_PASS="ghostsam-ci-store"
+            ALIAS="ghostsam"
+            KEY_PASS="ghostsam-ci-store"
+            keytool -genkeypair -v -keystore app/release.jks -storetype PKCS12 \
+              -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=GhostSam, OU=CI, O=GhostSam, L=Unknown, S=Unknown, C=US"
+          fi
+          cat > app/keystore.properties <<EOF
+          storeFile=release.jks
+          storePassword=${STORE_PASS}
+          keyAlias=${ALIAS}
+          keyPassword=${KEY_PASS}
+          EOF
+
+      - name: Build GhostSam Release APK
+        working-directory: app
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace
+
+      - name: Collect release artifacts
+        run: |
+          set -euo pipefail
+          APK=$(find app/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          test -n "$APK"
+          cp "$APK" "release-assets/GhostSam-BakaSU-release.apk"
+          ls -lh release-assets/
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghostsam-release-bundle
+          path: release-assets/*
+
+      - name: Publish rolling GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NOTES=$(cat <<EOF
+          ## GhostSam（原生内置三星最新版 BakaSU & KernelSU-Next）
+
+          自动同步自 [thecaticorn01/Samsung-Root-Managers](https://github.com/thecaticorn01/Samsung-Root-Managers/releases)，保留原版内置 KernelSU，新增并默认启用 **BakaSU**（原生首页识别 + 跳转 + 内置 \`ksud-baka\`），同时更新内置 \`ksud-next\`。
+
+          ### 本次内置内核驱动版本
+          - **BakaSU (Samsung，默认)**：\`${{ steps.sync.outputs.baka_vname }}\`（driver \`${{ steps.sync.outputs.baka_ver }}\`，commit \`${{ steps.sync.outputs.baka_sha }}\`）
+            - 配套管理器：\`${{ steps.sync.outputs.baka_apk }}\`
+          - **KernelSU-Next (Samsung)**：\`${{ steps.sync.outputs.next_vname }}\`（driver \`${{ steps.sync.outputs.next_ver }}\`，commit \`${{ steps.sync.outputs.next_sha }}\`）
+            - 配套管理器：\`${{ steps.sync.outputs.next_apk }}\`
+          - **KernelSU（原版内置）**：GhostSam 原版内置 Samsung KernelSU
+
+          ### 使用说明（S25U / DirtyFrag 独立模式）
+          1. 安装本 Release 中的 **\`GhostSam-BakaSU-release.apk\`** 和对应的管理器 APK（推荐直接装 **\`${{ steps.sync.outputs.baka_apk }}\`**；如之前装过原版 BakaSU 请先卸载，因签名不同）。
+          2. 默认已是 **DirtyFrag** + **BakaSU**，打开 GhostSam 首页即可直接识别 BakaSU 并点击执行获取临时 Root。
+          3. 如需切换 **KernelSU-Next** 或原版 **KernelSU**，在「设置 → 提权 → KernelSU 版本」切换后重启手机即可。
+          EOF
+          )
+
+          if gh release view latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Remove old versioned manager APKs so release stays clean
+            OLD_ASSETS=$(gh release view latest -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+            for a in $OLD_ASSETS; do
+              gh release delete-asset latest "$a" -R "$GITHUB_REPOSITORY" -y || true
+            done
+            gh release edit latest -R "$GITHUB_REPOSITORY" --title "GhostSam Latest (BakaSU ${{ steps.sync.outputs.baka_ver }} / KSU-Next ${{ steps.sync.outputs.next_ver }})" --notes "$NOTES"
+            gh release upload latest release-assets/* -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create latest release-assets/* -R "$GITHUB_REPOSITORY" \
+              --title "GhostSam Latest (BakaSU ${{ steps.sync.outputs.baka_ver }} / KSU-Next ${{ steps.sync.outputs.next_ver }})" \
+              --notes "$NOTES"
+          fi
