@@ -21,7 +21,7 @@ permissions:
   contents: write
 
 env:
-  DIABL0W_RUN_ID: '47523013688'
+  DIABL0W_RUN_ID: '47531148809'
 
 jobs:
   build:

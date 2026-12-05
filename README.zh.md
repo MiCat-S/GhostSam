@@ -125,7 +125,7 @@ make lkm KDIR=/path/to/kernel-build-dir
 [diabl0w/KernelSU](https://github.com/diabl0w/KernelSU) `76a088c`，驱动版本
 32689，适用于 S25U ARM64 的 `android15-6.6`、4K 页面。它已内含配套驱动，
 不使用 faccessat/newfstatat 全局 kprobe。配套管理器和构建来源记录位于
-`prebuilt/diabl0w/`，均来自[同一轮成功构建](https://github.com/MiCat-S/Samsung-Root-Managers/actions/runs/47523013688)。
+`prebuilt/diabl0w/`，均来自[同一轮成功构建](https://github.com/MiCat-S/Samsung-Root-Managers/actions/runs/47531148809)。
 原有多 KMI KernelSU、BakaSU 与 KernelSU-Next 均保留。经典模式继续使用
 原 KernelSU，通用默认值 BakaSU 保留；在 S25U 的 DirtyFrag 独立模式中
 选定 MiCat-S 后，之后每次执行会沿用该选择。
@@ -134,7 +134,7 @@ make lkm KDIR=/path/to/kernel-build-dir
 用户请关闭本地 Payload，并选择 MiCat-S KernelSU。完整重启会清除临时 Root，
 之后点击执行即可重新加载。更换驱动必须完整重启，禁止在线卸载。自动软重启
 使用独立的 `ksud soft-reboot` 命令，需要先在管理器给 GhostSam 授予 Root。
-自编译没有解决实验性的 SELinux 计时红项。手动 CI 默认只生成构建产物，
+本轮已合入上游 SELinux Hide 单次解析 `setprocattr` 计时修复（`#3936`、`#3964`、`#3969`、`#3981`）。手动 CI 默认只生成构建产物，
 只有明确勾选发布时才更新 Release。
 
 升级时请成套更新内置 ksud 和 `prebuilt/diabl0w` 的配套管理器；管理器签名与

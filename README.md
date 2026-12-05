@@ -139,7 +139,7 @@ make lkm KDIR=/path/to/kernel-build-dir
 driver 32689, for S25U ARM64 `android15-6.6` (4K). It embeds the matching
 module and avoids global faccessat/newfstatat kprobes. The matching manager
 and build provenance are in `prebuilt/diabl0w/`; all came from
-[our successful build](https://github.com/MiCat-S/Samsung-Root-Managers/actions/runs/47523013688).
+[our successful build](https://github.com/MiCat-S/Samsung-Root-Managers/actions/runs/47531148809).
 Original multi-KMI KernelSU, BakaSU and KernelSU-Next remain available.
 Classic routes keep the original KernelSU asset and the generic BakaSU
 default is preserved. Select MiCat-S once on the S25U DirtyFrag standalone
@@ -150,8 +150,8 @@ settings are preserved on update: select the MiCat-S KernelSU option and
 disable local payload mode. A full reboot clears temporary root; tap execute
 to load it again. Switching kernels requires a full reboot, never hot unload.
 Automatic soft reboot uses `ksud soft-reboot` and requires granting GhostSam
-root in the manager. The experimental SELinux timing finding is not fixed
-by recompilation. Manual CI builds publish artifacts only unless release
+root in the manager. This build includes the upstream SELinux hide single-pass
+`setprocattr` timing backport (`#3936`, `#3964`, `#3969`, `#3981`). Manual CI builds publish artifacts only unless release
 publication is explicitly selected.
 
 Keep the bundled daemon and `prebuilt/diabl0w` manager from the same build

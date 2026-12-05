@@ -1,5 +1,6 @@
 Source: diabl0w/KernelSU@76a088c5fbff0ec0e5e2a14372e892c1e06da319
-Build workflow: MiCat-S/Samsung-Root-Managers@51f797ade4b8692a5732258eb613966bab49aada
+Kernel patch: patches/diabl0w-selinux-hide-timing.patch (sha256: fe5f22e90753ad14984dcb87d7b1292f9da6b236c30f82ba1ba590581b1172cb)
+Build workflow: MiCat-S/Samsung-Root-Managers@c1e558e7bb2dd8ae5948ad13dc143215d6add4f1
 Driver version: 32689
 KMI: android15-6.6 (ARM64, 4K pages)
 Manager package: me.weishu.kernelsu
