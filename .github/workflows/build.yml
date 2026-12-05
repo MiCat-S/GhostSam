@@ -9,7 +9,7 @@ on:
       - 'NOTICE'
   workflow_dispatch:
   schedule:
-    # Runs daily shortly after thecaticorn01/Samsung-Root-Managers daily refresh
+    # Runs daily shortly after MiCat-S/Samsung-Root-Managers daily refresh
     - cron: '15 6 * * *'
 
 permissions:
@@ -30,8 +30,8 @@ jobs:
           mkdir -p release-assets
           KSUD_DIR="app/app/src/main/assets/payloads/ksud"
 
-          curl -fSL "https://raw.githubusercontent.com/thecaticorn01/Samsung-Root-Managers/main/state/bakasu.json" -o /tmp/bakasu.json
-          curl -fSL "https://raw.githubusercontent.com/thecaticorn01/Samsung-Root-Managers/main/state/kernelsu-next.json" -o /tmp/ksunext.json
+          curl -fSL "https://raw.githubusercontent.com/MiCat-S/Samsung-Root-Managers/main/state/bakasu.json" -o /tmp/bakasu.json
+          curl -fSL "https://raw.githubusercontent.com/MiCat-S/Samsung-Root-Managers/main/state/kernelsu-next.json" -o /tmp/ksunext.json
 
           BAKA_VER=$(jq -r '.driver_version' /tmp/bakasu.json)
           BAKA_SHA=$(jq -r '.last_built_short' /tmp/bakasu.json)
@@ -53,16 +53,16 @@ jobs:
           echo "next_apk=$NEXT_APK" >> "$GITHUB_OUTPUT"
 
           echo "Downloading latest BakaSU ksud ($BAKA_VER / $BAKA_SHA)..."
-          curl -fSL "https://github.com/thecaticorn01/Samsung-Root-Managers/releases/download/bakasu-samsung/ksud-aarch64-linux-android" \
+          curl -fSL "https://github.com/MiCat-S/Samsung-Root-Managers/releases/download/bakasu-samsung/ksud-aarch64-linux-android" \
             -o "$KSUD_DIR/ksud-baka"
           echo "Downloading latest KernelSU-Next ksud ($NEXT_VER / $NEXT_SHA)..."
-          curl -fSL "https://github.com/thecaticorn01/Samsung-Root-Managers/releases/download/kernelsu-next-samsung/ksud-aarch64-linux-android" \
+          curl -fSL "https://github.com/MiCat-S/Samsung-Root-Managers/releases/download/kernelsu-next-samsung/ksud-aarch64-linux-android" \
             -o "$KSUD_DIR/ksud-next"
 
           echo "Downloading matching Manager APKs for release bundle..."
-          curl -fSL "https://github.com/thecaticorn01/Samsung-Root-Managers/releases/download/bakasu-samsung/${BAKA_APK}" \
+          curl -fSL "https://github.com/MiCat-S/Samsung-Root-Managers/releases/download/bakasu-samsung/${BAKA_APK}" \
             -o "release-assets/${BAKA_APK}"
-          curl -fSL "https://github.com/thecaticorn01/Samsung-Root-Managers/releases/download/kernelsu-next-samsung/${NEXT_APK}" \
+          curl -fSL "https://github.com/MiCat-S/Samsung-Root-Managers/releases/download/kernelsu-next-samsung/${NEXT_APK}" \
             -o "release-assets/${NEXT_APK}"
 
           # Update displayed driver version strings in English and Simplified Chinese
@@ -166,7 +166,7 @@ jobs:
           NOTES=$(cat <<EOF
           ## GhostSam（原生内置三星最新版 BakaSU & KernelSU-Next）
 
-          自动同步自 [thecaticorn01/Samsung-Root-Managers](https://github.com/thecaticorn01/Samsung-Root-Managers/releases)，保留原版内置 KernelSU，新增并默认启用 **BakaSU**（原生首页识别 + 跳转 + 内置 \`ksud-baka\`），同时更新内置 \`ksud-next\`。
+          自动同步自 [MiCat-S/Samsung-Root-Managers](https://github.com/MiCat-S/Samsung-Root-Managers/releases)（已修复三星 DEFEX 拦截 \`ch_zygote\` / Zygisk 模块的问题），保留原版内置 KernelSU，新增并默认启用 **BakaSU**（原生首页识别 + 跳转 + 内置 \`ksud-baka\`），同时更新内置 \`ksud-next\`。
 
           ### 本次内置内核驱动版本
           - **BakaSU (Samsung，默认)**：\`${{ steps.sync.outputs.baka_vname }}\`（driver \`${{ steps.sync.outputs.baka_ver }}\`，commit \`${{ steps.sync.outputs.baka_sha }}\`）
